@@ -16,6 +16,8 @@ class Renderer {
         this.height = 600;
         this.currentData = null;
         this.isRendering = false;
+        this.pendingRender = null;
+        this.renderGeneration = 0;
         this.previousProjection = null;
         this.transitionDuration = 500;
         this.showGraticule = true;
@@ -131,15 +133,26 @@ class Renderer {
         }
     }
 
+    // 描画が実際にこのdataで完了したときtrue、後続の要求や消去で置き換わったときfalseで解決する
     async render(data) {
-        if (this.isRendering) return;
-        
+        if (this.isRendering) {
+            // 描画中の要求は最新の1件だけ保持し、現在の描画が終わってから描画する
+            if (this.pendingRender) {
+                this.pendingRender.resolve(false);
+            }
+            return new Promise((resolve, reject) => {
+                this.pendingRender = { data, resolve, reject };
+            });
+        }
+
         this.isRendering = true;
-        this.currentData = data;
+        const generation = this.renderGeneration;
+        let error = null;
 
         try {
+            this.currentData = data;
             this.showLoading();
-            
+
             if (data.type === 'geojson') {
                 this.stopWebGLAnimation();
                 await this.renderGeoJSON(data.data);
@@ -147,13 +160,37 @@ class Renderer {
             } else if (data.type === 'image') {
                 await this.renderImage(data.data);
             }
-        } catch (error) {
-            console.error('Rendering error:', error);
-            throw error;
+        } catch (renderError) {
+            console.error('Rendering error:', renderError);
+            error = renderError;
         } finally {
             this.hideLoading();
             this.isRendering = false;
         }
+
+        if (generation !== this.renderGeneration) {
+            // 描画中にclear()された場合は、描画結果を残さない。
+            // clear()時点の保留要求は破棄済みなので、いま残っている保留要求は消去より後のもので、描画する
+            const pendingAfterClear = this.pendingRender;
+            this.pendingRender = null;
+            this.clear();
+            if (pendingAfterClear) {
+                this.render(pendingAfterClear.data).then(pendingAfterClear.resolve, pendingAfterClear.reject);
+            }
+            return false;
+        }
+
+        const pending = this.pendingRender;
+        if (pending) {
+            this.pendingRender = null;
+            this.render(pending.data).then(pending.resolve, pending.reject);
+            return false;
+        }
+
+        if (error) {
+            throw error;
+        }
+        return true;
     }
 
     async renderGeoJSON(geoData) {
@@ -568,7 +605,7 @@ class Renderer {
                 r: imageData.data[index] || 0,
                 g: imageData.data[index + 1] || 0,
                 b: imageData.data[index + 2] || 0,
-                a: imageData.data[index + 3] || 255
+                a: imageData.data[index + 3] ?? 255
             };
         };
 
@@ -1097,6 +1134,12 @@ class Renderer {
     }
 
     clear() {
+        this.currentData = null;
+        this.renderGeneration++;
+        if (this.pendingRender) {
+            this.pendingRender.resolve(false);
+            this.pendingRender = null;
+        }
         this.previousProjection = null;
         this.setupSVG();
         this.ctx.clearRect(0, 0, this.width, this.height);
@@ -1201,7 +1244,10 @@ class Renderer {
 
     setProjectionNameVisibility(visible) {
         this.showProjectionName = visible;
+        this.redrawImageOverlay();
+    }
 
+    redrawImageOverlay() {
         if (this.currentData) {
             if (this.currentData.type === 'image') {
                 if (this.webglEnabled && this.webglRenderer) {

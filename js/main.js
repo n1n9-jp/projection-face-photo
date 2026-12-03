@@ -9,6 +9,8 @@ class MapProjectionApp {
 
         this.isInitialized = false;
         this.sampleUIInitialized = false;
+        this.selectedSampleKey = null;
+        this.requestedSampleFilename = null;
         this.isFullscreenActive = false;
         this.fullscreenElement = null;
         this.currentDataType = null;
@@ -84,6 +86,7 @@ class MapProjectionApp {
         // Update dynamic content
         this.uiControls.populateProjectionOptions();
         this.uiControls.updateProjectionInfo();
+        this.renderer.redrawImageOverlay();
         this.setupSampleUI();
         this.syncWebcamButtonLabel();
         this.inputHandler.refreshFileInfoDisplay();
@@ -148,10 +151,6 @@ class MapProjectionApp {
 
             if (event.ctrlKey || event.metaKey) {
                 switch (event.key) {
-                    case 'r':
-                        event.preventDefault();
-                        this.resetProjection();
-                        break;
                     case 's':
                         event.preventDefault();
                         this.exportCurrentView();
@@ -163,10 +162,29 @@ class MapProjectionApp {
                 }
             }
 
+            if (this.isFormElementTarget(event.target)) {
+                return;
+            }
+
+            if (event.key === 'r' || event.key === 'R') {
+                if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+                    this.resetProjection();
+                }
+                return;
+            }
+
             if (event.key === 'Escape') {
                 this.clearData();
             }
         });
+    }
+
+    isFormElementTarget(target) {
+        if (!target || typeof target.closest !== 'function') {
+            return false;
+        }
+        return Boolean(target.closest('input, select, textarea, button, [contenteditable]:not([contenteditable="false"])'))
+            || target.isContentEditable === true;
     }
 
     setupWebcamEventListeners() {
@@ -280,6 +298,10 @@ class MapProjectionApp {
 
     setupSampleManager() {
         this.sampleManager.onSampleLoaded((data) => {
+            // 読み込み完了の順序が前後しても、最後に要求したサンプルだけを表示する
+            if (data.filename !== this.requestedSampleFilename) {
+                return;
+            }
             this.handleDataLoaded(data);
         });
 
@@ -366,7 +388,13 @@ class MapProjectionApp {
                 <div class="sample-item-description">${sample.description}</div>
             `;
 
+            const sampleKey = `${type}:${sample.filename}`;
+            if (sampleKey === this.selectedSampleKey) {
+                item.classList.add('selected');
+            }
+
             item.addEventListener('click', () => {
+                this.selectedSampleKey = sampleKey;
                 this.selectSampleItem(item);
                 this.loadSample(type, sample.filename);
             });
@@ -386,6 +414,8 @@ class MapProjectionApp {
     }
 
     clearSampleSelection() {
+        this.selectedSampleKey = null;
+        this.requestedSampleFilename = null;
         // すべてのサンプルアイテムから選択状態を削除
         document.querySelectorAll('.sample-item').forEach(item => {
             item.classList.remove('selected');
@@ -393,6 +423,7 @@ class MapProjectionApp {
     }
 
     async loadSample(type, filename) {
+        this.requestedSampleFilename = filename;
         try {
             await this.sampleManager.loadSample(type, filename);
         } catch (error) {
@@ -413,8 +444,12 @@ class MapProjectionApp {
             this.uiControls.enableControls();
             this.uiControls.updateUIForDataType(data.type);
             
-            await this.renderer.render(data);
-            
+            const rendered = await this.renderer.render(data);
+            if (!rendered) {
+                // 後から要求されたデータ、または消去操作で置き換わったため、このデータは表示されていない
+                return;
+            }
+
             this.uiControls.showMessage(
                 `${data.filename} ${this.languageManager.t('messages.dataLoaded')}`,
                 'info'
@@ -453,24 +488,33 @@ class MapProjectionApp {
                 ? data.data.features.length 
                 : 1;
 
-            infoContent.innerHTML = `
-                <p><strong>${fileLabel}</strong> ${data.filename}</p>
-                <p><strong>${typeLabel}</strong> GeoJSON</p>
-                <p><strong>${featureCountLabel}</strong> ${featureCount}</p>
-                <p><strong>${formatLabel}</strong> ${data.data.type}</p>
-            `;
+            [
+                [fileLabel, data.filename],
+                [typeLabel, 'GeoJSON'],
+                [featureCountLabel, featureCount],
+                [formatLabel, data.data.type]
+            ].forEach(([label, value]) => this.appendDataInfoRow(infoContent, label, value));
         } else if (data.type === 'image') {
             const imageTypeLabel = this.languageManager.t('infoSection.imageType');
 
-            infoContent.innerHTML = `
-                <p><strong>${fileLabel}</strong> ${data.filename}</p>
-                <p><strong>${typeLabel}</strong> ${imageTypeLabel}</p>
-                <p><strong>${sizeLabel}</strong> ${data.width} × ${data.height}px</p>
-                <p><strong>${ratioLabel}</strong> ${(data.width / data.height).toFixed(2)}</p>
-            `;
+            [
+                [fileLabel, data.filename],
+                [typeLabel, imageTypeLabel],
+                [sizeLabel, `${data.width} × ${data.height}px`],
+                [ratioLabel, (data.width / data.height).toFixed(2)]
+            ].forEach(([label, value]) => this.appendDataInfoRow(infoContent, label, value));
         }
 
         dataInfoContainer.appendChild(infoContent);
+    }
+
+    appendDataInfoRow(container, label, value) {
+        const row = document.createElement('p');
+        const strong = document.createElement('strong');
+        strong.textContent = label;
+        row.appendChild(strong);
+        row.appendChild(document.createTextNode(` ${value}`));
+        container.appendChild(row);
     }
 
     loadSampleDataIfNeeded() {
@@ -702,6 +746,7 @@ class MapProjectionApp {
         this.inputHandler.clearData();
         this.renderer.clear();
         this.uiControls.disableControls();
+        this.uiControls.removeExportButton();
         this.clearSampleSelection();
         this.uiControls.resetDataInfo();
         this.uiControls.applyInitialAccordionState();
