@@ -164,9 +164,20 @@ class MapProjectionApp {
             }
 
             if (event.key === 'Escape') {
+                if (this.isFormElementTarget(event.target)) {
+                    return;
+                }
                 this.clearData();
             }
         });
+    }
+
+    isFormElementTarget(target) {
+        if (!target || typeof target.closest !== 'function') {
+            return false;
+        }
+        return Boolean(target.closest('input, select, textarea, button, [contenteditable]:not([contenteditable="false"])'))
+            || target.isContentEditable === true;
     }
 
     setupWebcamEventListeners() {
