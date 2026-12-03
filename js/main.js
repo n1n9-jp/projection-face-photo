@@ -428,8 +428,12 @@ class MapProjectionApp {
             this.uiControls.enableControls();
             this.uiControls.updateUIForDataType(data.type);
             
-            await this.renderer.render(data);
-            
+            const rendered = await this.renderer.render(data);
+            if (!rendered) {
+                // 後から要求されたデータ、または消去操作で置き換わったため、このデータは表示されていない
+                return;
+            }
+
             this.uiControls.showMessage(
                 `${data.filename} ${this.languageManager.t('messages.dataLoaded')}`,
                 'info'
