@@ -9,6 +9,7 @@ class MapProjectionApp {
 
         this.isInitialized = false;
         this.sampleUIInitialized = false;
+        this.selectedSampleKey = null;
         this.isFullscreenActive = false;
         this.fullscreenElement = null;
         this.currentDataType = null;
@@ -84,6 +85,7 @@ class MapProjectionApp {
         // Update dynamic content
         this.uiControls.populateProjectionOptions();
         this.uiControls.updateProjectionInfo();
+        this.renderer.redrawImageOverlay();
         this.setupSampleUI();
         this.syncWebcamButtonLabel();
         this.inputHandler.refreshFileInfoDisplay();
@@ -381,7 +383,13 @@ class MapProjectionApp {
                 <div class="sample-item-description">${sample.description}</div>
             `;
 
+            const sampleKey = `${type}:${sample.filename}`;
+            if (sampleKey === this.selectedSampleKey) {
+                item.classList.add('selected');
+            }
+
             item.addEventListener('click', () => {
+                this.selectedSampleKey = sampleKey;
                 this.selectSampleItem(item);
                 this.loadSample(type, sample.filename);
             });
@@ -401,6 +409,7 @@ class MapProjectionApp {
     }
 
     clearSampleSelection() {
+        this.selectedSampleKey = null;
         // すべてのサンプルアイテムから選択状態を削除
         document.querySelectorAll('.sample-item').forEach(item => {
             item.classList.remove('selected');

@@ -1238,7 +1238,10 @@ class Renderer {
 
     setProjectionNameVisibility(visible) {
         this.showProjectionName = visible;
+        this.redrawImageOverlay();
+    }
 
+    redrawImageOverlay() {
         if (this.currentData) {
             if (this.currentData.type === 'image') {
                 if (this.webglEnabled && this.webglRenderer) {
