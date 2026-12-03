@@ -532,10 +532,8 @@ body {
 
 .canvas-wrapper {
     position: relative;
-    width: 100%;
-    max-width: 800px;
-    height: 600px;
-    min-height: 600px;
+    width: min(100%, 800px);
+    aspect-ratio: 4 / 3;
 }
 
 .canvas-wrapper svg,
@@ -566,7 +564,7 @@ body {
     width: 100vw;
     height: 100vh;
     max-width: none;
-    min-height: 100vh;
+    aspect-ratio: auto;
 }
 
 .canvas-wrapper:fullscreen svg,
@@ -717,17 +715,6 @@ body.fullscreen-active {
 
     .canvas-container {
         order: 1;
-    }
-    
-    .canvas-wrapper {
-        height: 400px;
-        min-height: 400px;
-    }
-    
-    #map-svg,
-    #image-canvas,
-    #webgl-canvas {
-        max-width: 600px;
     }
 }
 

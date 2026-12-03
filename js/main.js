@@ -770,17 +770,12 @@ class MapProjectionApp {
             return;
         }
 
-        const container = document.querySelector('.canvas-container');
-        if (!container) {
-            return;
-        }
-        const containerRect = container.getBoundingClientRect();
-        
-        const maxWidth = Math.min(containerRect.width - 48, 800);
-        const maxHeight = Math.min(window.innerHeight - 200, 600);
-        
-        if (maxWidth !== this.renderer.width || maxHeight !== this.renderer.height) {
-            this.renderer.setDimensions(maxWidth, maxHeight);
+        // 通常表示では内部サイズを固定し、表示枠（CSS側）を4:3で縮小して合わせる
+        const targetWidth = this.renderer.defaultWidth;
+        const targetHeight = this.renderer.defaultHeight;
+
+        if (targetWidth !== this.renderer.width || targetHeight !== this.renderer.height) {
+            this.renderer.setDimensions(targetWidth, targetHeight);
             
             if (this.renderer.currentData) {
                 this.renderer.updateProjection();

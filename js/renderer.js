@@ -12,8 +12,10 @@ class Renderer {
         this.webglAnimationFrame = null;
         this.webglAnimationCallback = null;
         this.overlayNeedsUpdate = false;
-        this.width = 800;
-        this.height = 600;
+        this.defaultWidth = 800;
+        this.defaultHeight = 600;
+        this.width = this.defaultWidth;
+        this.height = this.defaultHeight;
         this.currentData = null;
         this.isRendering = false;
         this.pendingRender = null;
@@ -40,6 +42,7 @@ class Renderer {
         this.svg
             .attr('width', this.width)
             .attr('height', this.height)
+            .attr('viewBox', `0 0 ${this.width} ${this.height}`)
             .style('background', '#f8f9fa');
 
         this.svg.selectAll('*').remove();
@@ -1120,7 +1123,10 @@ class Renderer {
     setDimensions(width, height) {
         this.width = width;
         this.height = height;
-        this.svg.attr('width', width).attr('height', height);
+        this.svg
+            .attr('width', width)
+            .attr('height', height)
+            .attr('viewBox', `0 0 ${width} ${height}`);
         this.canvas.width = width;
         this.canvas.height = height;
         if (this.webglCanvas) {
