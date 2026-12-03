@@ -749,7 +749,7 @@ class MapProjectionApp {
         this.uiControls.removeExportButton();
         this.clearSampleSelection();
         this.uiControls.resetDataInfo();
-        this.uiControls.applyInitialAccordionState();
+        this.uiControls.applyDataClearedAccordionState();
         this.currentDataType = null;
         this.updateFullscreenAvailability(null);
 

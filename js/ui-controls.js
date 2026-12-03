@@ -7,6 +7,7 @@ class UIControls {
         this.debounceTimeout = null;
         this.accordionSections = [];
         this.accordionState = {};
+        this.accordionUserToggled = new Set();
         this.fullscreenHandler = null;
         this.fullscreenButton = null;
     }
@@ -562,7 +563,19 @@ class UIControls {
 
     toggleAccordionSection(id) {
         const current = Boolean(this.accordionState[id]);
+        this.accordionUserToggled.add(id);
         this.setAccordionState({ [id]: !current }, { merge: true });
+    }
+
+    // 利用者が手で開閉したセクションは自動処理の対象外にし、未操作のものだけ指定の状態へ寄せる
+    applyAutoAccordionState(desiredState) {
+        const nextState = {};
+        Object.keys(desiredState).forEach(id => {
+            if (!this.accordionUserToggled.has(id)) {
+                nextState[id] = desiredState[id];
+            }
+        });
+        this.setAccordionState(nextState, { merge: true });
     }
 
     applyInitialAccordionState() {
@@ -574,13 +587,22 @@ class UIControls {
         }, { merge: false });
     }
 
+    // データ読み込み時: 表示設定と投影法情報だけを（未操作なら）開く。データ入力は触らない
     applyDataLoadedAccordionState() {
-        this.setAccordionState({
-            input: false,
+        this.applyAutoAccordionState({
             controls: true,
-            info: true,
+            info: true
+        });
+    }
+
+    // データ消去時: データ入力は必ず開き、ほかは（未操作なら）初期状態へ戻す
+    applyDataClearedAccordionState() {
+        this.applyAutoAccordionState({
+            controls: false,
+            info: false,
             data: false
-        }, { merge: false });
+        });
+        this.setAccordionState({ input: true }, { merge: true });
     }
 
     resetDataInfo() {
