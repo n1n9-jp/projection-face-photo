@@ -10,15 +10,7 @@
   "headers": [
     {
       "source": "/(.*)",
-      "redirects": [
-    {
-      "source": "/:path*",
-      "has": [{ "type": "host", "value": "projection-face-photo.vercel.app" }],
-      "destination": "https://projection-face-photo.explorable-explanations.com/:path*",
-      "permanent": true
-    }
-  ],
-  "headers": [
+      "headers": [
         {
           "key": "X-Content-Type-Options",
           "value": "nosniff"
@@ -35,15 +27,7 @@
     },
     {
       "source": "/samples/(.*)",
-      "redirects": [
-    {
-      "source": "/:path*",
-      "has": [{ "type": "host", "value": "projection-face-photo.vercel.app" }],
-      "destination": "https://projection-face-photo.explorable-explanations.com/:path*",
-      "permanent": true
-    }
-  ],
-  "headers": [
+      "headers": [
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
