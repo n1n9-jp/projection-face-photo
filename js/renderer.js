@@ -599,7 +599,7 @@ class Renderer {
                 r: imageData.data[index] || 0,
                 g: imageData.data[index + 1] || 0,
                 b: imageData.data[index + 2] || 0,
-                a: imageData.data[index + 3] || 255
+                a: imageData.data[index + 3] ?? 255
             };
         };
 
