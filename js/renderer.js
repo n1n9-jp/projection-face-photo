@@ -1097,6 +1097,7 @@ class Renderer {
     }
 
     clear() {
+        this.currentData = null;
         this.previousProjection = null;
         this.setupSVG();
         this.ctx.clearRect(0, 0, this.width, this.height);

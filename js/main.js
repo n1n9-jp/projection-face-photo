@@ -717,6 +717,7 @@ class MapProjectionApp {
         this.inputHandler.clearData();
         this.renderer.clear();
         this.uiControls.disableControls();
+        this.uiControls.removeExportButton();
         this.clearSampleSelection();
         this.uiControls.resetDataInfo();
         this.uiControls.applyInitialAccordionState();

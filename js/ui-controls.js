@@ -364,6 +364,13 @@ class UIControls {
         actionContainer.appendChild(exportButton);
     }
 
+    removeExportButton() {
+        const existingButton = document.getElementById('export-button');
+        if (existingButton) {
+            existingButton.remove();
+        }
+    }
+
     updateUIForDataType(dataType) {
         if (dataType === 'image' || dataType === 'geojson') {
             this.addExportButton();
