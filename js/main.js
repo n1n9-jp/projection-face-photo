@@ -148,10 +148,6 @@ class MapProjectionApp {
 
             if (event.ctrlKey || event.metaKey) {
                 switch (event.key) {
-                    case 'r':
-                        event.preventDefault();
-                        this.resetProjection();
-                        break;
                     case 's':
                         event.preventDefault();
                         this.exportCurrentView();
@@ -163,10 +159,18 @@ class MapProjectionApp {
                 }
             }
 
-            if (event.key === 'Escape') {
-                if (this.isFormElementTarget(event.target)) {
-                    return;
+            if (this.isFormElementTarget(event.target)) {
+                return;
+            }
+
+            if (event.key === 'r' || event.key === 'R') {
+                if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+                    this.resetProjection();
                 }
+                return;
+            }
+
+            if (event.key === 'Escape') {
                 this.clearData();
             }
         });
