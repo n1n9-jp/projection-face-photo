@@ -169,8 +169,14 @@ class Renderer {
         }
 
         if (generation !== this.renderGeneration) {
-            // 描画中にclear()された場合は、描画結果を残さない
+            // 描画中にclear()された場合は、描画結果を残さない。
+            // clear()時点の保留要求は破棄済みなので、いま残っている保留要求は消去より後のもので、描画する
+            const pendingAfterClear = this.pendingRender;
+            this.pendingRender = null;
             this.clear();
+            if (pendingAfterClear) {
+                this.render(pendingAfterClear.data).then(pendingAfterClear.resolve, pendingAfterClear.reject);
+            }
             return false;
         }
 
