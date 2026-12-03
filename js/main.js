@@ -472,24 +472,33 @@ class MapProjectionApp {
                 ? data.data.features.length 
                 : 1;
 
-            infoContent.innerHTML = `
-                <p><strong>${fileLabel}</strong> ${data.filename}</p>
-                <p><strong>${typeLabel}</strong> GeoJSON</p>
-                <p><strong>${featureCountLabel}</strong> ${featureCount}</p>
-                <p><strong>${formatLabel}</strong> ${data.data.type}</p>
-            `;
+            [
+                [fileLabel, data.filename],
+                [typeLabel, 'GeoJSON'],
+                [featureCountLabel, featureCount],
+                [formatLabel, data.data.type]
+            ].forEach(([label, value]) => this.appendDataInfoRow(infoContent, label, value));
         } else if (data.type === 'image') {
             const imageTypeLabel = this.languageManager.t('infoSection.imageType');
 
-            infoContent.innerHTML = `
-                <p><strong>${fileLabel}</strong> ${data.filename}</p>
-                <p><strong>${typeLabel}</strong> ${imageTypeLabel}</p>
-                <p><strong>${sizeLabel}</strong> ${data.width} × ${data.height}px</p>
-                <p><strong>${ratioLabel}</strong> ${(data.width / data.height).toFixed(2)}</p>
-            `;
+            [
+                [fileLabel, data.filename],
+                [typeLabel, imageTypeLabel],
+                [sizeLabel, `${data.width} × ${data.height}px`],
+                [ratioLabel, (data.width / data.height).toFixed(2)]
+            ].forEach(([label, value]) => this.appendDataInfoRow(infoContent, label, value));
         }
 
         dataInfoContainer.appendChild(infoContent);
+    }
+
+    appendDataInfoRow(container, label, value) {
+        const row = document.createElement('p');
+        const strong = document.createElement('strong');
+        strong.textContent = label;
+        row.appendChild(strong);
+        row.appendChild(document.createTextNode(` ${value}`));
+        container.appendChild(row);
     }
 
     loadSampleDataIfNeeded() {
