@@ -10,6 +10,7 @@ class MapProjectionApp {
         this.isInitialized = false;
         this.sampleUIInitialized = false;
         this.selectedSampleKey = null;
+        this.silentSampleFilename = null;
         this.requestedSampleFilename = null;
         this.isFullscreenActive = false;
         this.fullscreenElement = null;
@@ -422,8 +423,9 @@ class MapProjectionApp {
         });
     }
 
-    async loadSample(type, filename) {
+    async loadSample(type, filename, { silent = false } = {}) {
         this.requestedSampleFilename = filename;
+        this.silentSampleFilename = silent ? filename : null;
         try {
             await this.sampleManager.loadSample(type, filename);
         } catch (error) {
@@ -450,10 +452,12 @@ class MapProjectionApp {
                 return;
             }
 
-            this.uiControls.showMessage(
-                `${data.filename} ${this.languageManager.t('messages.dataLoaded')}`,
-                'info'
-            );
+            if (!(data.isSample && data.filename === this.silentSampleFilename)) {
+                this.uiControls.showMessage(
+                    `${data.filename} ${this.languageManager.t('messages.dataLoaded')}`,
+                    'info'
+                );
+            }
 
             this.addDataInfo(data);
             this.uiControls.applyDataLoadedAccordionState();
@@ -526,7 +530,23 @@ class MapProjectionApp {
             setTimeout(() => {
                 this.inputHandler.loadSampleData();
             }, 1000);
+            return;
         }
+
+        this.loadDefaultSample();
+    }
+
+    // ページを開いた直後に世界地図サンプルを選択状態で読み込む
+    loadDefaultSample() {
+        const type = 'images';
+        const filename = 'world-map.jpg';
+        const imageContainer = document.getElementById('image-samples');
+
+        this.selectedSampleKey = `${type}:${filename}`;
+        if (imageContainer) {
+            this.populateSampleItems(type, imageContainer);
+        }
+        this.loadSample(type, filename, { silent: true });
     }
 
     showWelcomeMessage() {
