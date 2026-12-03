@@ -145,7 +145,6 @@ class WebGLImageRenderer {
             const float PI = 3.14159265359;
             const float HALF_PI = 1.57079632679;
             const float TWO_PI = 6.28318530718;
-            const float BASE_SCALE = 150.0;
             const vec4 BACKGROUND = vec4(0.9725, 0.9764, 0.9803, 1.0);
 
             float asinSafe(float x) {
@@ -156,15 +155,11 @@ class WebGLImageRenderer {
                 return acos(clamp(x, -1.0, 1.0));
             }
 
+            // gl_FragCoord は左下原点なので、uv.y が大きいほど北（D3 の生座標の +y）
             vec2 toPlane(vec2 uv) {
                 float px = (uv.x - 0.5) * uCanvasSize.x / max(uScale, 0.0001);
-                float py = (0.5 - uv.y) * uCanvasSize.y / max(uScale, 0.0001);
+                float py = (uv.y - 0.5) * uCanvasSize.y / max(uScale, 0.0001);
                 return vec2(px, py);
-            }
-
-            vec2 applyScale(vec2 uv) {
-                float scaleFactor = max(uScale, 1.0) / BASE_SCALE;
-                return (uv - 0.5) / scaleFactor + 0.5;
             }
 
             vec2 inverseMercator(vec2 uv) {
@@ -180,7 +175,10 @@ class WebGLImageRenderer {
                 if (rho < 1e-6) {
                     return vec2(0.0);
                 }
-                float c = 2.0 * atan(rho / 2.0);
+                float c = 2.0 * atan(rho);
+                if (c > HALF_PI + 1e-6) {
+                    return vec2(1e9); // clipAngle(90)
+                }
                 float sinc = sin(c);
                 float cosc = cos(c);
                 float lat = asinSafe(plane.y * sinc / rho) * 180.0 / PI;
@@ -226,14 +224,13 @@ class WebGLImageRenderer {
             }
 
             vec2 inverseMollweide(vec2 uv) {
-                vec2 scaledUV = applyScale(uv);
-                float x = (scaledUV.x - 0.5) * 2.0 * sqrt(2.0);
-                float y = (0.5 - scaledUV.y) * sqrt(2.0);
-
-                float theta = y;
-                for (int i = 0; i < 5; i++) {
-                    theta -= (theta + sin(theta) - PI * y) / (1.0 + cos(theta));
+                vec2 plane = toPlane(uv);
+                float x = plane.x;
+                float s = plane.y / sqrt(2.0);
+                if (abs(s) > 1.0) {
+                    return vec2(1e9);
                 }
+                float theta = asin(s);
 
                 float lat = asinSafe((2.0 * theta + sin(2.0 * theta)) / PI) * 180.0 / PI;
                 float lon = (PI * x) / (2.0 * sqrt(2.0) * cos(theta)) * 180.0 / PI;
@@ -261,7 +258,7 @@ class WebGLImageRenderer {
                     return vec2(1e9);
                 }
                 float z = sqrt(max(0.0, 1.0 - radiusSquared));
-                float lat = atan(plane.y, z) * 180.0 / PI;
+                float lat = asinSafe(plane.y) * 180.0 / PI;
                 float lon = atan(plane.x, z) * 180.0 / PI;
                 return vec2(lon, lat);
             }
@@ -270,6 +267,9 @@ class WebGLImageRenderer {
                 vec2 plane = toPlane(uv);
                 float rho = length(plane);
                 float c = atan(rho);
+                if (c > PI / 3.0 + 1e-6) {
+                    return vec2(1e9); // clipAngle(60)
+                }
                 float sinc = rho < 1e-6 ? 1.0 : sin(c) / rho;
                 float cosc = cos(c);
                 float lat = asinSafe(plane.y * sinc) * 180.0 / PI;
@@ -297,8 +297,13 @@ class WebGLImageRenderer {
                 }
 
                 float phi2 = phi * phi;
+                float phi4 = phi2 * phi2;
+                float residual = phi * (1.007226 + phi2 * (0.015085 + phi4 * (-0.044475 + 0.028874 * phi2 - 0.005916 * phi4))) - y;
+                if (abs(residual) > 1e-5) {
+                    return vec2(1e9); // 収束しない（地図の上下端より外）
+                }
                 float denom = 0.8707 + phi2 * (-0.131979 + phi2 * (-0.013791 + phi2 * phi2 * phi2 * (0.003971 - 0.001529 * phi2)));
-                if (abs(denom) < 1e-8 || abs(phi) > HALF_PI + 0.1) {
+                if (abs(denom) < 1e-8 || abs(phi) > HALF_PI + 1e-6) {
                     return vec2(1e9);
                 }
 
@@ -307,7 +312,7 @@ class WebGLImageRenderer {
                 return vec2(lon, lat);
             }
 
-            vec2 getInverseProjection(int projectionType, vec2 uv) {
+            vec2 getRawInverseProjection(int projectionType, vec2 uv) {
                 if (projectionType == 0) return inverseMercator(uv);
                 if (projectionType == 1) return inverseStereographic(uv);
                 if (projectionType == 2) return inverseEqualEarth(uv);
@@ -317,6 +322,15 @@ class WebGLImageRenderer {
                 if (projectionType == 6) return inverseGnomonic(uv);
                 if (projectionType == 7) return inverseNaturalEarth(uv);
                 return inverseMercator(uv);
+            }
+
+            // 回転前の生座標で経度 ±180° / 緯度 ±90° を超える点は地図の外（D3 と同じ）
+            vec2 getInverseProjection(int projectionType, vec2 uv) {
+                vec2 lonLat = getRawInverseProjection(projectionType, uv);
+                if (abs(lonLat.x) > 180.0 + 1e-4 || abs(lonLat.y) > 90.0 + 1e-4) {
+                    return vec2(1e9);
+                }
+                return lonLat;
             }
 
             vec3 lonLatToVector(vec2 lonLat) {
@@ -345,9 +359,10 @@ class WebGLImageRenderer {
                 return vectorToLonLat(rotated);
             }
 
+            // テクスチャは UNPACK_FLIP_Y_WEBGL で読み込むので v = 1 が画像の上端（北緯90°）
             vec2 lonLatToTexture(vec2 lonLat) {
                 float u = (lonLat.x / 360.0) + 0.5;
-                float v = 0.5 - (lonLat.y / 180.0);
+                float v = 0.5 + (lonLat.y / 180.0);
                 return vec2(u, v);
             }
 

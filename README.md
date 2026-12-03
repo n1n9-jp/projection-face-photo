@@ -26,7 +26,7 @@
 
 ## 開発とデプロイ
 
-バンドラは使いません。`package.json` もビルドコマンドもありません。リポジトリルートの HTML / CSS / JS をそのまま配信します。
+バンドラもビルドコマンドも使いません。リポジトリルートの HTML / CSS / JS をそのまま配信します。`package.json` は下記の検証スクリプト用の devDependencies だけを持ち、サイトの動作には不要です。
 
 ### ローカル
 
@@ -37,6 +37,17 @@ python3 -m http.server 5501
 ```
 
 ブラウザで `http://localhost:5501/` を開きます。`?lang=ja` または `?lang=en` で初期言語を指定できます。
+
+### シェーダと D3 の突き合わせ
+
+WebGL シェーダの逆投影（`js/webgl-image-renderer.js`）が D3 の `projection.invert` と一致するかを、8投影法 × 回転4通り × スケール3通りで確かめます。
+
+```bash
+npm install                                   # d3-geo / d3-geo-projection（devDependencies）
+node scripts/verify-shader-projections.mjs    # 不一致があれば終了コード 1
+```
+
+シェーダの式を変えたら、スクリプト内の「シェーダの写し」も同じように変更してください。
 
 ### デプロイ
 
@@ -57,6 +68,8 @@ Vercel が静的ファイルを配信します。[`vercel.json`](vercel.json) �
 │   ├── ui-controls.js         # UI 制御
 │   ├── sample-manager.js      # サンプルデータ読込
 │   └── main.js                # アプリケーションエントリーポイント
+├── scripts/
+│   └── verify-shader-projections.mjs # シェーダと D3 の逆投影の突き合わせ
 ├── css/
 │   └── style.css              # スタイル
 └── samples/

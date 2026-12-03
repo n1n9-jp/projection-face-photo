@@ -101,11 +101,12 @@ class ProjectionManager {
             return this.rotationMatrixCache;
         }
 
-        const rotation = d3.geoRotation(this.currentRotation);
+        // projection.invert と同じく、投影面の座標から地理座標へ戻す逆回転を行列にする
+        const inverseRotation = d3.geoRotation(this.currentRotation).invert;
         const basis = [
-            rotation([0, 0]),
-            rotation([90, 0]),
-            rotation([0, 90])
+            inverseRotation([0, 0]),
+            inverseRotation([90, 0]),
+            inverseRotation([0, 90])
         ];
 
         const vectors = basis.map(([lon, lat]) => this.lonLatToCartesian(lon, lat));

@@ -1,0 +1,12 @@
+{
+  "name": "projection-face-photo",
+  "private": true,
+  "description": "Static site (no build). devDependencies are only for scripts/verify-shader-projections.mjs.",
+  "scripts": {
+    "verify:shader": "node scripts/verify-shader-projections.mjs"
+  },
+  "devDependencies": {
+    "d3-geo": "^3.1.1",
+    "d3-geo-projection": "^4.0.0"
+  }
+}
