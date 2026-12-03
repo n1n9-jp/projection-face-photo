@@ -10,6 +10,7 @@ class MapProjectionApp {
         this.isInitialized = false;
         this.sampleUIInitialized = false;
         this.selectedSampleKey = null;
+        this.requestedSampleFilename = null;
         this.isFullscreenActive = false;
         this.fullscreenElement = null;
         this.currentDataType = null;
@@ -297,6 +298,10 @@ class MapProjectionApp {
 
     setupSampleManager() {
         this.sampleManager.onSampleLoaded((data) => {
+            // 読み込み完了の順序が前後しても、最後に要求したサンプルだけを表示する
+            if (data.filename !== this.requestedSampleFilename) {
+                return;
+            }
             this.handleDataLoaded(data);
         });
 
@@ -410,6 +415,7 @@ class MapProjectionApp {
 
     clearSampleSelection() {
         this.selectedSampleKey = null;
+        this.requestedSampleFilename = null;
         // すべてのサンプルアイテムから選択状態を削除
         document.querySelectorAll('.sample-item').forEach(item => {
             item.classList.remove('selected');
@@ -417,6 +423,7 @@ class MapProjectionApp {
     }
 
     async loadSample(type, filename) {
+        this.requestedSampleFilename = filename;
         try {
             await this.sampleManager.loadSample(type, filename);
         } catch (error) {
